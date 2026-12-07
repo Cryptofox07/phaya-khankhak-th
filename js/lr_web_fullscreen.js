@@ -90,3 +90,110 @@
         SM.run = function () { patch(); return run.apply(this, arguments); };
     }, 5);
 })();
+
+// ---------------------------------------------------------------------------
+// Mobile lite (web build, phones/tablets only). The PC version is untouched.
+// 1) Before plugins start, lower the heavy settings:
+//    mz3d (3D maps): render at 70% resolution, no anti-aliasing, no dynamic or
+//    soft shadows, no bump/specular/emissive maps, shorter view distance.
+//    TRP particles: cap the particle count. LR_WebLite: always on, bloom off.
+//    LR_Preload: start fetching the next maps at once, 4 files at a time.
+// 2) While the title screen is shown, quietly download the prologue (Map080)
+//    pictures and sounds into the browser cache, so the story pictures do not
+//    arrive late on mobile data.
+// ---------------------------------------------------------------------------
+(function () {
+    "use strict";
+    var ua = navigator.userAgent || "";
+    var touch = ("ontouchstart" in window) || (navigator.maxTouchPoints || 0) > 0;
+    var mobile = /Android|iPhone|iPad|iPod|Mobi|Tablet/i.test(ua) || (touch && /Macintosh/.test(ua));
+    if (!mobile) return;
+
+    var OVERRIDES = {
+        "mz3d": {
+            resScale: "0.7", antialiasing: "false", softShadows: "false",
+            dynShadowEnabled: "false", defShadowQuality: "LOW",
+            useBumpTexture: "false", useSpecularTexture: "false", useEmissiveTexture: "false",
+            renderDist: "18", lightLimit: "4"
+        },
+        "TRP_ParticleMZ": { maxParticles: "1200" },
+        "LR_WebLite": { Default: "on", Bloom: "true" },
+        "LR_Preload": { StartDelay: "0", Concurrent: "4" }
+    };
+    var FIRST_MAP = 80;
+
+    function applyOverrides(list) {
+        if (!Array.isArray(list)) return;
+        list.forEach(function (p) {
+            var ov = p && OVERRIDES[p.name];
+            if (!ov || !p.parameters) return;
+            Object.keys(ov).forEach(function (k) {
+                if (k in p.parameters || p.name !== "mz3d") p.parameters[k] = ov[k];
+            });
+        });
+    }
+
+    function prefetchMap(mapId) {
+        if (!window.$dataSystem || !window.Utils) return;
+        var pad = ("000" + mapId).slice(-3);
+        var imgSuf = Utils.hasEncryptedImages() ? "_" : "";
+        var audSuf = Utils.hasEncryptedAudio() ? "_" : "";
+        var ext = (window.AudioManager && AudioManager.audioFileExt) ? AudioManager.audioFileExt() : ".ogg";
+        fetch("data/Map" + pad + ".json").then(function (r) { return r.json(); }).then(function (map) {
+            var urls = {};
+            var add = function (u) { urls[u] = true; };
+            var aud = function (folder, o) { if (o && o.name) add("audio/" + folder + Utils.encodeURI(o.name) + ext + audSuf); };
+            (map.events || []).forEach(function (ev) {
+                if (!ev) return;
+                ev.pages.forEach(function (pg) {
+                    pg.list.forEach(function (c) {
+                        var a = c.parameters || [];
+                        if (c.code === 231 && a[1]) add("img/pictures/" + Utils.encodeURI(a[1]) + ".png" + imgSuf);
+                        else if (c.code === 241) aud("bgm/", a[0]);
+                        else if (c.code === 245) aud("bgs/", a[0]);
+                        else if (c.code === 249) aud("me/", a[0]);
+                        else if (c.code === 250) aud("se/", a[0]);
+                    });
+                });
+            });
+            var queue = Object.keys(urls), running = 0;
+            var next = function () {
+                while (running < 3 && queue.length) {
+                    running++;
+                    fetch(queue.shift(), { priority: "low" }).catch(function () {}).then(function () { running--; next(); });
+                }
+            };
+            next();
+        }).catch(function () {});
+    }
+
+    // 1) parameter overrides, applied just before plugins are set up
+    var w1 = setInterval(function () {
+        var PM = window.PluginManager;
+        if (!PM || !PM.setup) return;
+        clearInterval(w1);
+        var setup = PM.setup;
+        PM.setup = function (plugins) {
+            try { applyOverrides(plugins); } catch (e) {}
+            return setup.apply(this, arguments);
+        };
+    }, 2);
+
+    // 2) title-screen prefetch of the first map (once per page load)
+    var w2 = setInterval(function () {
+        var SM = window.SceneManager;
+        if (!SM || !SM.run) return;
+        clearInterval(w2);
+        var run = SM.run, done = false;
+        SM.run = function () {
+            if (window.Scene_Title) {
+                var start = Scene_Title.prototype.start;
+                Scene_Title.prototype.start = function () {
+                    start.apply(this, arguments);
+                    if (!done) { done = true; setTimeout(function () { prefetchMap(FIRST_MAP); }, 500); }
+                };
+            }
+            return run.apply(this, arguments);
+        };
+    }, 5);
+})();
