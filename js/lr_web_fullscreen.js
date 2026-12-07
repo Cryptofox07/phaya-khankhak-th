@@ -50,3 +50,43 @@
     document.addEventListener("fullscreenchange", function () { setTimeout(refit, 250); });
     document.addEventListener("webkitfullscreenchange", function () { setTimeout(refit, 250); });
 })();
+
+// ---------------------------------------------------------------------------
+// Auto-retry for data/*.json on the web. A phone on mobile data sometimes drops
+// one of the ~100 requests at boot, and MZ then stops on "Failed to load ...
+// Retry". Network errors (status 0) and server errors (5xx) are retried up to 4
+// times with a short wait before MZ's own error screen is shown. A real 404 is
+// passed to MZ straight away, as before.
+// ---------------------------------------------------------------------------
+(function () {
+    "use strict";
+    var MAX = 4, tries = {};
+    function patch() {
+        var DM = window.DataManager;
+        if (!DM || DM.__lrRetry) return;
+        DM.__lrRetry = true;
+        var origErr = DM.onXhrError, origLoad = DM.onXhrLoad;
+        DM.onXhrError = function (name, src, url) {
+            var n = (tries[url] || 0) + 1;
+            tries[url] = n;
+            if (n <= MAX) {
+                var self = this;
+                setTimeout(function () { self.loadDataFile(name, src); }, 700 * n);
+                return;
+            }
+            origErr.call(this, name, src, url);
+        };
+        DM.onXhrLoad = function (xhr, name, src, url) {
+            if (xhr.status >= 400 && xhr.status < 500) { origErr.call(this, name, src, url); return; }
+            origLoad.call(this, xhr, name, src, url);
+        };
+    }
+    // patch right before the game starts (all engine scripts and plugins loaded)
+    var wait = setInterval(function () {
+        var SM = window.SceneManager;
+        if (!SM || !SM.run) return;
+        clearInterval(wait);
+        var run = SM.run;
+        SM.run = function () { patch(); return run.apply(this, arguments); };
+    }, 5);
+})();
