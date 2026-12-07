@@ -315,3 +315,179 @@
         };
     }, 5);
 })();
+
+// ---------------------------------------------------------------------------
+// Battle loading on slow connections (web build, every device).
+// Problem seen on mobile data: the battle started while the enemies' Dragonbones
+// files and the party's battle pictures were still downloading, so characters
+// were invisible for a long time, and background preloads of the next maps were
+// competing for bandwidth.
+//  1) Gate: the battle scene does not start until the files it asked for have
+//     arrived (pending XHR, Dragonbones queue) and the enemy/party battle files
+//     have been fetched. The normal loading screen stays up meanwhile.
+//     Safety timeout 45 s, after which the battle starts anyway.
+//  2) Low-priority background fetches (LR_Preload and the ones in this file)
+//     are held while a battle scene is loading or running.
+//  3) While the player is on a map, battle files are downloaded in the
+//     background: a fixed list (js/lr_web_battle_manifest.json) plus the
+//     Dragonbones files of every troop that can be fought on that map.
+// ---------------------------------------------------------------------------
+(function () {
+    "use strict";
+    var pendingXhr = 0, held = [], manifest = null, fetched = {}, queue = [], running = 0;
+    var origFetch = window.fetch ? window.fetch.bind(window) : null;
+    if (!origFetch) return;
+
+    // --- pending XHR counter (images, json, effects; not audio / movies) ---
+    var xo = XMLHttpRequest.prototype.open, xs = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (m, url) { this.__lrUrl = String(url || ""); return xo.apply(this, arguments); };
+    XMLHttpRequest.prototype.send = function () {
+        if (!/(^|\/)(audio|movies)\//.test(this.__lrUrl)) {
+            pendingXhr++;
+            var done = false;
+            this.addEventListener("loadend", function () { if (!done) { done = true; pendingXhr--; } });
+        }
+        return xs.apply(this, arguments);
+    };
+
+    function inBattle() {
+        var SM = window.SceneManager;
+        if (!SM || !window.Scene_Battle) return false;
+        return (SM._scene instanceof Scene_Battle) || (SM._nextScene instanceof Scene_Battle);
+    }
+
+    // --- hold low-priority fetches during battle ---
+    window.fetch = function (input, init) {
+        if (init && init.priority === "low" && inBattle()) {
+            return new Promise(function (resolve, reject) {
+                held.push(function () { origFetch(input, init).then(resolve, reject); });
+            });
+        }
+        return origFetch(input, init);
+    };
+    function releaseHeld() { var h = held; held = []; h.forEach(function (f) { try { f(); } catch (e) {} }); }
+
+    // --- url helpers ---
+    function enc(path) { return path.split("/").map(function (p) { return encodeURIComponent(p); }).join("/"); }
+    function fixAudio(u) {
+        if (u.indexOf("audio/") !== 0 || !window.AudioManager || !AudioManager.audioFileExt) return u;
+        return u.replace(/\.ogg_$/, AudioManager.audioFileExt() + "_");
+    }
+    function get(u, low) {           // warm the HTTP cache once per url
+        if (fetched[u]) return fetched[u];
+        var opt = low ? { priority: "low" } : {};
+        fetched[u] = origFetch(enc(fixAudio(u)), opt).then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+            .then(function () { return true; }, function () { delete fetched[u]; return false; });
+        return fetched[u];
+    }
+    function dbFiles(enemy) {
+        var out = [], note = (enemy && enemy.note) || "";
+        var m = /<Dragonbones Battler:\s*([^>\r\n]+)>/i.exec(note) || /<Dragonbones Battler Settings>[\s\S]*?Battler:\s*([^\r\n]+)/i.exec(note);
+        if (m) {
+            var n = m[1].trim();
+            out.push("dragonbones_assets/" + n + "_ske.json", "dragonbones_assets/" + n + "_tex.json", "dragonbones_assets/" + n + "_tex.png");
+        }
+        return out;
+    }
+    function troopFiles(troopId) {
+        var out = [], t = window.$dataTroops && $dataTroops[troopId];
+        if (!t) return out;
+        t.members.forEach(function (mem) { out = out.concat(dbFiles($dataEnemies[mem.enemyId])); });
+        return out;
+    }
+    function partyFiles() {
+        var out = [];
+        if (!manifest || !window.$gameParty) return out;
+        out = out.concat(manifest.core || []);
+        $gameParty.members().forEach(function (a) { out = out.concat(manifest["a" + a.actorId()] || []); });
+        return out;
+    }
+
+    // --- background queue (only outside battle) ---
+    function pump() {
+        while (running < 2 && queue.length && !inBattle()) {
+            var u = queue.shift();
+            if (fetched[u]) continue;
+            running++;
+            get(u, true).then(function () { running--; pump(); });
+        }
+    }
+    function enqueue(list) { list.forEach(function (u) { if (!fetched[u] && queue.indexOf(u) < 0) queue.push(u); }); pump(); }
+    function mapTroops() {
+        var ids = {}, m = window.$dataMap;
+        if (!m) return [];
+        (m.encounterList || []).forEach(function (e) { ids[e.troopId] = 1; });
+        (m.events || []).forEach(function (ev) {
+            if (!ev) return;
+            ev.pages.forEach(function (pg) {
+                pg.list.forEach(function (c) { if (c.code === 301 && c.parameters[0] === 0) ids[c.parameters[1]] = 1; });
+            });
+        });
+        return Object.keys(ids).map(Number);
+    }
+    function planMap() {
+        var list = [];
+        mapTroops().forEach(function (id) { list = list.concat(troopFiles(id)); });
+        enqueue(list.concat(partyFiles()));
+    }
+
+    // --- hooks ---
+    var w = setInterval(function () {
+        var SM = window.SceneManager;
+        if (!SM || !SM.run) return;
+        clearInterval(w);
+        var run = SM.run;
+        SM.run = function () {
+            try { install(); } catch (e) {}
+            return run.apply(this, arguments);
+        };
+    }, 5);
+
+    function install() {
+        origFetch("js/lr_web_battle_manifest.json").then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) { manifest = j; }, function () {});
+
+        var mapStart = Scene_Map.prototype.start;
+        Scene_Map.prototype.start = function () {
+            mapStart.apply(this, arguments);
+            try { releaseHeld(); setTimeout(planMap, 1500); } catch (e) {}
+        };
+
+        var create = Scene_Battle.prototype.create;
+        Scene_Battle.prototype.create = function () {
+            create.apply(this, arguments);
+            try {
+                var list = partyFiles(), self = this;
+                $gameTroop.members().forEach(function (e) { list = list.concat(dbFiles(e.enemy())); });
+                this._lrGate = { t: 0, quiet: 0, left: 0, done: false };
+                list.forEach(function (u) {
+                    self._lrGate.left++;
+                    get(u, false).then(function () { self._lrGate.left--; });
+                });
+            } catch (e) { this._lrGate = null; }
+        };
+
+        var ready = Scene_Battle.prototype.isReady;
+        Scene_Battle.prototype.isReady = function () {
+            var ok = ready.apply(this, arguments);
+            var g = this._lrGate;
+            if (!g || g.done) return ok;
+            g.t++;
+            var db = window.DragonbonesManager, busy = !ok || pendingXhr > 0 || g.left > 0;
+            try {
+                if (db && db.LoadQueue && db.LoadQueue.length > 0) busy = true;
+                if (window.PIXI && PIXI.Loader && PIXI.Loader.shared && PIXI.Loader.shared.loading) busy = true;
+            } catch (e) {}
+            g.quiet = busy ? 0 : g.quiet + 1;
+            if (g.t > 60 * 45) { g.done = true; return ok; }      // safety: never block forever
+            if (g.quiet >= 12) { g.done = true; return true; }
+            return false;
+        };
+
+        var term = Scene_Battle.prototype.terminate;
+        Scene_Battle.prototype.terminate = function () {
+            term.apply(this, arguments);
+            setTimeout(function () { if (!inBattle()) { releaseHeld(); pump(); } }, 300);
+        };
+    }
+})();
