@@ -224,3 +224,94 @@
         };
     }, 2);
 })();
+
+// ---------------------------------------------------------------------------
+// On-screen field-skill button for touch screens (web build).
+// LR_FieldSkills (dig for treasure / raise spirits) opens only with the F key,
+// so phones had no way to use it. This adds a round button above the sword
+// button whenever LR_TouchPad is showing and a field skill can be used here.
+// Pressing it sends the same key the plugin listens for.
+// ---------------------------------------------------------------------------
+(function () {
+    "use strict";
+    var btn = null, sig = "", shown = false, tick = 0, usable = false;
+    var ICON = '<svg viewBox="0 0 24 24" width="60%" height="60%" style="pointer-events:none">' +
+        '<path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z" fill="#d9a520" stroke="#333" stroke-width="0.9"/>' +
+        '<circle cx="18.5" cy="18.5" r="2" fill="#f4f1e6" stroke="#333" stroke-width="0.8"/></svg>';
+
+    function sym() {
+        var P = PluginManager.parameters("LR_FieldSkills");
+        var key = Number(P.HotKey === undefined ? 70 : P.HotKey);
+        if (!key) return null;
+        if (!Input.keyMapper[key]) Input.keyMapper[key] = "lrField";
+        return Input.keyMapper[key];
+    }
+    function press(ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        var s = sym();
+        if (!s) return;
+        btn.style.transform = "scale(0.94)";
+        Input._currentState[s] = true;
+        setTimeout(function () { Input._currentState[s] = false; btn.style.transform = ""; }, 120);
+    }
+    function build() {
+        var TP = PluginManager.parameters("LR_TouchPad");
+        var opa = Math.min(100, Math.max(0, Number(TP.Opacity === undefined ? 55 : TP.Opacity))) / 100;
+        btn = document.createElement("div");
+        btn.id = "lrFieldBtn";
+        btn.style.cssText = "position:absolute;border-radius:50%;display:none;align-items:center;justify-content:center;" +
+            "touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none;z-index:6;" +
+            "background:rgba(255,255,255,0.85);box-shadow:0 0 0 3px rgba(0,0,0,0.35) inset, 0 2px 8px rgba(0,0,0,0.35);opacity:" + opa + ";";
+        btn.innerHTML = ICON;
+        btn.addEventListener("touchstart", press, { passive: false });
+        btn.addEventListener("mousedown", press);
+        document.body.appendChild(btn);
+    }
+    function layout() {
+        var cv = Graphics._canvas;
+        if (!cv) return;
+        var r = cv.getBoundingClientRect();
+        var s = [r.left, r.top, r.width, r.height, window.scrollX, window.scrollY].join(",");
+        if (s === sig) return;
+        sig = s;
+        var TP = PluginManager.parameters("LR_TouchPad");
+        var scale = Math.min(200, Math.max(50, Number(TP.Scale === undefined ? 100 : TP.Scale))) / 100;
+        var margin = Math.max(0, Number(TP.Margin === undefined ? 18 : TP.Margin));
+        // same grid as the sword button of LR_FieldStrike, one step higher
+        var k = (r.width / Graphics.width) * scale, m = margin * k;
+        var b = Math.min(r.width * 0.115, 84 * k), bs = b * 0.82, sw = bs * 0.95;
+        var right = m + b * 1.05 + (bs - sw) / 2, bottom = m + bs * 1.25 + sw * 1.18;
+        btn.style.width = btn.style.height = sw + "px";
+        btn.style.left = (r.left + window.scrollX + r.width - right - sw) + "px";
+        btn.style.top = (r.top + window.scrollY + r.height - bottom - sw) + "px";
+    }
+    function want() {
+        if (!window.LR_TouchPad || !LR_TouchPad.isVisible() || !window.LR_FieldSkills) return false;
+        var sc = SceneManager._scene;
+        if (!(sc instanceof Scene_Map) || !window.$gamePlayer || !window.$gameMap) return false;
+        if ($gameMessage.isBusy() || $gameMap.isEventRunning() || $gamePlayer.isInVehicle()) return false;
+        if (tick++ % 20 === 0) {
+            try { usable = LR_FieldSkills.candidates().length > 0; } catch (e) { usable = false; }
+        }
+        return usable;
+    }
+    function update() {
+        var v = want();
+        if (v && !btn) build();
+        if (!btn) return;
+        if (v !== shown) { shown = v; btn.style.display = v ? "flex" : "none"; if (v) sig = ""; }
+        if (v) layout();
+    }
+    window.addEventListener("resize", function () { sig = ""; });
+    var w = setInterval(function () {
+        var SM = window.SceneManager;
+        if (!SM || !SM.run) return;
+        clearInterval(w);
+        var run = SM.run;
+        SM.run = function () {
+            var upd = SM.updateScene;
+            SM.updateScene = function () { upd.call(this); try { update(); } catch (e) {} };
+            return run.apply(this, arguments);
+        };
+    }, 5);
+})();
