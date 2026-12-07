@@ -1,0 +1,76 @@
+=====================================================
+  มหากาพย์พญาคันคาก The Game — Credits / เครดิต
+  by LightRukGame
+=====================================================
+
+----------------------------------------------------- ENGINE
+RPG Maker MZ / RTP (ภาพ เสียง เพลง เอฟเฟกต์มาตรฐาน) ... Gotcha Gotcha Games / KADOKAWA
+PixiJS ............................................ PixiJS team
+Effekseer ......................................... Effekseer Project
+
+----------------------------------------------------- PLUGINS
+VisuStella MZ (VisuMZ_0 - VisuMZ_4 ทั้งหมด) ......... VisuStella (Yanfly, Arisu, Olivia, Irina)  http://www.yanfly.moe/wiki/
+MOG_EventIndicators / MOG_Footsteps / MOG_CharDustTrail ... Moghunter  https://mogplugins.com
+TRP_ParticleMZ (+Group, SubEmitter, ExOption, Editor, GroupEditor, ExPreset, List, TRP_DisplacementFilter) ... Thirop
+mz3d .............................................. Cutievirus
+Public_0_Dragonbones .............................. DragonBones  http://dragonbones.com/
+Public_0_PixiJsFilters ............................ PixiJS Filters
+LN_FilmicFilter ................................... LRIKI
+PluginCommonBase / RegionBase / ShakeOnDamage ..... triacontane
+MPP_EasingScrollMap ............................... Mokusei Penguin
+LvMZ_AnimatedFaces ................................ LordValinar  https://github.com/DarkArchon85/RMMZ-Plugins
+MNKR_TMAnimeLightMZ ............................... tomoaky (modified by munokura)
+TextPicture ....................................... Yoji Ojima
+LR_ThaiText ....................................... Project6 (based on ThaiFontAutoAdjuster by XthemeCore, MIT)
+LR_MapNameHud (ไอเดียและภาพป้าย) .................. Moghunter (MOG_MapNameHud)
+LR_* อื่นๆ (ParallaxLayers, Minimap, WorldMap, TorchShadow, MapMist, ItemPop, TitleVideo,
+  TitleMenu, BattlerTint, VisuFixes, MogCompat, MessageFrame, MapTweaks, RegionBaseFix,
+  MZ3D_Compat, Bestiary, OTBHeads, BossPitch, JoinScene, Disclaimer, WaterFx, TallGrass,
+  BattleFaces, Rarity, ShopStock, QuoteScreen, BattleUI, LevelUpShow, Guide) .... Project6 (written with Claude)
+
+ปลั๊กอินที่ปิดอยู่ตอนนี้ (ถ้าเปิดใช้ให้ใส่ด้วย):
+  GabeMZ_StepSound - Gabe (Gabriel Nascimento) / GALV_ActionIndicatorsMZ - Galv /
+  MGC_ActionSequenceInterface - ManuGamingCreations / ButtonPicture, AltMenuScreen, AltSaveScreen - Yoji Ojima
+
+----------------------------------------------------- GRAPHICS
+Icons ขวดยา (IconSet แถว 20-31) ................... Avery - MVZ Iconset (March 2022)
+ภาพป้ายชื่อแมพ (MapName, Circle, Particles) ........ Moghunter
+โลโก้ ภาพ Title ภาพ Bust หน้าตัวละคร แมพ แผนที่โลก ... Project6 (generated with Higgsfield)
+Mist_Soft / WorldClouds / Light-Shadow layers ...... Project6
+DragonBones ปลวก (TermiteKing/Soldier/Mud/Armored) ... LightRukGame
+Battle Animation (ยางไม้ทิพย์ Benediction) ......... Andy Chen - Animations Collection III: Thaumaturgy (DEGICA)
+เอฟเฟกต์ Effekseer ฟันดาบ (pipoya_speffect) ... ぴぽや (Pipoya) - Game Effect Assets 01-02 (DLsite RJ189944)
+เอฟเฟกต์ Effekseer หัวใจ/ชมพู (PipoyaSAC) ... ぴぽや (Pipoya) - Sexy and Cute VFX (DLsite RJ240375)
+Battle Animation (Heal One 1, Recovery1) .......... RPG Maker MV RTP - Gotcha Gotcha Games / KADOKAWA
+Animation TOR_* (ฟื้นฟู/บัฟ/สถานะผิดปกติ, อารมณ์ Emo_*) ... TORaIKI  http://www.toraiki.com/
+  回復・補助エフェクト素材集 (DLsite RJ238108) / エモーションアニメ素材集 (DLsite RJ229815)
+กรอบหน้าต่าง / ชิ้นส่วน UI หน้าคู่มือ (Guide_*) ..... Krachware (しののめ)  http://owo.pya.jp/
+  ウィンドウ＆ＵＩパーツ素材セット３ (DLsite RJ245371) — เป็นสื่อแบบเสียเงิน ห้ามนำภาพไปใช้ต่อโดยไม่ได้ซื้อ
+ตัวละครบนแมพ ($VillagerWoman, $GemMerchant, $Termite_*) ... LightRukGame
+
+----------------------------------------------------- MUSIC & SOUND
+Legend_of_the_Sunlit_Kingdom / Song_of_the_Isan_Plains / BGM_Termite_King_16bit /
+dungeon_ant001_16bit / field001_16bit / mysterious001_16bit /
+Party Join Jingle / Boss Won / TermiteKing_Battle / DG01_01 / Party leave
+  ................................................. Gemini / Claude
+02_Brave ("正しき道を示す者 / Brave") .............. yua
+  商用フリー音楽 Vol.3 バトル系BGM集 (DLsite RJ408828)
+Raou_Dungeon1 (เพลงดันเจี้ยน) ...................... 裸王Project (Raou Project)
+  BGM素材集 for DLsite vol.1 (DLsite RJ281050)
+ME: TreasureChest1 / LevelUp2 / Goodnight2 / Good / Bad ... Seino noiSe (旧 Se Quality Sound)
+  Music Effects (DLsite RJ364062)
+SNES-Event04 / 05 / 07 / 08, SNES-Victory (เพลงประกอบ) ... YouFulca (ユーフルカ)
+  Super Retro JRPG Music Pack  https://youfulca.com/
+เสียงเอฟเฟกต์ระบบ (SE) ............................ YOUFULCA (ユーフルカ)  https://youfulca.com/
+เพลงและเสียงอื่นๆ .................................. RPG Maker MZ RTP
+
+----------------------------------------------------- FONTS
+Kanit ............................................. Cadson Demak (SIL Open Font License)
+M+ FONTS (mplus-1m, mplus-2p) ..................... M+ FONTS PROJECT
+Noto Serif Thai Black ............................ The Noto Project Authors (SIL Open Font License)
+Taviraj Black / Chonburi .......................... Cadson Demak (SIL Open Font License)
+
+----------------------------------------------------- STORY
+อิงจากตำนานพื้นบ้านอีสาน "พญาคันคาก"
+Game design & story ............................... LightRukGame
+Special thanks .................................... Claude (Anthropic)

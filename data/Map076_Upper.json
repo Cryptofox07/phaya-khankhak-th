@@ -1,0 +1,10 @@
+{
+ "map": 76,
+ "tile": 48,
+ "image": "Map076_Upper_Full",
+ "full": true,
+ "feetHide": false,
+ "ghostMask": true,
+ "ghostOpacity": 200,
+ "pieces": []
+}

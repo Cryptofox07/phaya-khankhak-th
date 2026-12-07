@@ -1,0 +1,1 @@
+{"name": "TermiteArmored", "imagePath": "TermiteArmored_tex.png", "width": 417, "height": 1219, "SubTexture": [{"name": "body", "x": 0, "y": 0, "width": 417, "height": 559}, {"name": "armL", "x": 0, "y": 561, "width": 136, "height": 330}, {"name": "armR", "x": 0, "y": 893, "width": 143, "height": 326}]}

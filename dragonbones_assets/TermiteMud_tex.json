@@ -1,0 +1,1 @@
+{"name": "TermiteMud", "imagePath": "TermiteMud_tex.png", "width": 379, "height": 853, "SubTexture": [{"name": "body", "x": 0, "y": 0, "width": 379, "height": 561}, {"name": "tail", "x": 0, "y": 563, "width": 140, "height": 290}]}
