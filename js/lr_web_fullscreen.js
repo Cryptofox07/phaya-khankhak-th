@@ -197,3 +197,30 @@
         };
     }, 5);
 })();
+
+// ---------------------------------------------------------------------------
+// Browser extensions (crypto wallets etc.) sometimes reject a promise inside
+// the page, e.g. {code:-32603,message:"Internal JSON-RPC error."}. MZ treats
+// every unhandled rejection as a fatal game error ("Error [object Object]").
+// Ignore rejections that do not come from the game: values that are not Error
+// objects, and errors whose stack points into an extension.
+// ---------------------------------------------------------------------------
+(function () {
+    "use strict";
+    var w = setInterval(function () {
+        var SM = window.SceneManager;
+        if (!SM || !SM.onReject) return;
+        clearInterval(w);
+        var orig = SM.onReject;
+        SM.onReject = function (event) {
+            var r = event && event.reason;
+            var stack = String((r && r.stack) || "");
+            if (!(r instanceof Error) || /(chrome|moz|safari-web)-extension:\/\//.test(stack)) {
+                try { if (event.preventDefault) event.preventDefault(); } catch (e) {}
+                try { console.warn("[LR web] ignored outside promise rejection", r); } catch (e) {}
+                return;
+            }
+            return orig.apply(this, arguments);
+        };
+    }, 2);
+})();
